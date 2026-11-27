@@ -27,12 +27,14 @@
 #include <numeric>
 #include <vector>
 
-#include "test_suite.hpp"
 #include "apache_builds.hpp"
 #include "canada.hpp"
 #include "citm_catalog.hpp"
 #include "gsoc.hpp"
 #include "instruments.hpp"
+#include "random.hpp"
+
+#include "test_suite.hpp"
 
 using namespace boost::json;
 
@@ -153,7 +155,8 @@ using supported_files = mpl::mp_list<
     citm_catalog_support,
     gsoc_support,
     instruments_support,
-    numbers_support>;
+    numbers_support,
+    random_support>;
 #else
 struct mock_type_support
 {
