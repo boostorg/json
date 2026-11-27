@@ -141,12 +141,19 @@ load_file(char const* path)
 }
 
 #if defined(BOOST_DESCRIBE_CXX14)
+struct numbers_support
+{
+    using type = std::vector<double>;
+    static constexpr char const* const name = "numbers.json";
+};
+
 using supported_files = mpl::mp_list<
     apache_builds_support,
     canada_support,
     citm_catalog_support,
     gsoc_support,
-    instruments_support>;
+    instruments_support,
+    numbers_support>;
 #else
 struct mock_type_support
 {
