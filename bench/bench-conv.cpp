@@ -31,6 +31,7 @@
 #include "apache_builds.hpp"
 #include "canada.hpp"
 #include "citm_catalog.hpp"
+#include "gsoc.hpp"
 
 using namespace boost::json;
 
@@ -142,7 +143,8 @@ load_file(char const* path)
 using supported_files = mpl::mp_list<
     apache_builds_support,
     canada_support,
-    citm_catalog_support >;
+    citm_catalog_support,
+    gsoc_support>;
 #else
 struct mock_type_support
 {
