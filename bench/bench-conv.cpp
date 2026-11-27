@@ -32,6 +32,7 @@
 #include "canada.hpp"
 #include "citm_catalog.hpp"
 #include "gsoc.hpp"
+#include "instruments.hpp"
 
 using namespace boost::json;
 
@@ -144,7 +145,8 @@ using supported_files = mpl::mp_list<
     apache_builds_support,
     canada_support,
     citm_catalog_support,
-    gsoc_support>;
+    gsoc_support,
+    instruments_support>;
 #else
 struct mock_type_support
 {
