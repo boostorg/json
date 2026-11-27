@@ -32,6 +32,7 @@
 #include "citm_catalog.hpp"
 #include "gsoc.hpp"
 #include "instruments.hpp"
+#include "mesh.hpp"
 #include "random.hpp"
 
 #include "test_suite.hpp"
@@ -155,6 +156,8 @@ using supported_files = mpl::mp_list<
     citm_catalog_support,
     gsoc_support,
     instruments_support,
+    mesh_support,
+    mesh_pretty_support,
     numbers_support,
     random_support>;
 #else
