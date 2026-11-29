@@ -13,7 +13,10 @@ release!
 .API Changes
 * {issue}993[#993] Added dependency on Boost.Charconv.
 * {issue}1205[#1205] Described classes category is now ranked lowest.
-* {issue}1156[#1156] Added <<ref_use_category>> for conversion category selection.
+* {issue}1156[#1156] Added <<ref_use_category>> for conversion category
+  selection. The old conversion customization mechanism that relied on
+  specialization of `is_X` traits is **deprecated and will stop working in
+  Boost 1.94.0**.
 
 .Fixes
 * {issue}1172[#1172] Fixed use of incorrect memory resource in `array::insert`.
@@ -41,6 +44,8 @@ release!
 * {issue}1213[#1213] Disabled usage of `clang::no_destroy` in clang-cl.
 * {issue}1213[#1213] Fixed ``value::to_number``'s incorrect lower bound when converting from double to `std::int64_t`.
 * {issue}1191[#1191] Fixed treatment of overaligned types by `monotonic_resource`.
+* {issue}1227[#1227] Fixed eventual out-of-memory error when reusing `monotonic_resource`.
+* {issue}1225[#1225] Fixed UB when calling `finish` on a parser that was suspended exactly after a comment.
 
 .Documentation
 * {issue}1180[#1180] Fixed documentation for `basic_parser` handler.
