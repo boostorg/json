@@ -18,7 +18,7 @@
 
 #include <array>
 
-// tag::snippet_conv_spec_trait1_1[]
+// tag::snippet_conv_spec_trait1[]
 namespace user_ns
 {
 
@@ -38,9 +38,9 @@ public:
     end() const;
 
 private:
-// end::snippet_conv_spec_trait1_1[]
+// end::snippet_conv_spec_trait1[]
 protected:
-// tag::snippet_conv_spec_trait1_2[]
+// tag::snippet_conv_spec_trait1[]
     std::array<unsigned char, 4> octets_;
 };
 
@@ -65,7 +65,7 @@ struct tuple_element< N, user_ns::ip_address >
 };
 
 } // namespace std
-// end::snippet_conv_spec_trait1_2[]
+// end::snippet_conv_spec_trait1[]
 
 namespace user_ns
 {
