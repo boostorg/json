@@ -81,30 +81,11 @@ tag_invoke(
 {
     using namespace boost::json;
 
-    if( !jv.is_array() )
-        return make_error_code( std::errc::invalid_argument );
-
-    auto const& arr = jv.get_array();
-    if( arr.size() != 4 )
-        return make_error_code( std::errc::invalid_argument );
-
-    auto oct1 = try_value_to< unsigned char >( arr[0] );
-    if( !oct1 )
-        return make_error_code( std::errc::invalid_argument );
-
-    auto oct2 = try_value_to< unsigned char >( arr[1] );
-    if( !oct2 )
-        return make_error_code( std::errc::invalid_argument );
-
-    auto oct3 = try_value_to< unsigned char >( arr[2] );
-    if( !oct3 )
-        return make_error_code( std::errc::invalid_argument );
-
-    auto oct4 = try_value_to< unsigned char >( arr[3] );
-    if( !oct4 )
-        return make_error_code( std::errc::invalid_argument );
-
-    return ip_address{ *oct1, *oct2, *oct3, *oct4 };
+    return try_value_to< std::array<unsigned char, 4> >(jv)
+        & [](std::array<unsigned char, 4> const& arr)
+          {
+              return ip_address{ arr[0], arr[1], arr[2], arr[3] };
+          };
 }
 
 }
