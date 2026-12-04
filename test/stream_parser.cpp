@@ -1181,6 +1181,25 @@ R"xx({
                 BOOST_TEST(json::parse(s).as_array().at(0).as_string() == expected);
             }
         }
+
+        // UTF-16 replacements are preserved across input splits
+        {
+            parse_options opt;
+            opt.allow_invalid_utf16 = true;
+            auto s = string_view(R"("\n\ud800\ud800\udc00")");
+            auto expected = string_view("\n\xEF\xBF\xBD\xF0\x90\x80\x80");
+            auto check = [expected](value const& jv, parse_options const&)
+            {
+                BOOST_TEST(jv.as_string() == expected);
+            };
+            grind(s, check, opt);
+
+            stream_parser p({}, opt);
+            for(char c : s)
+                p.write(&c, 1);
+            p.finish();
+            check(p.release(), opt);
+        }
     }
 
     void
