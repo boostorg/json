@@ -31,8 +31,7 @@ Consider this type:
 
 [source]
 ----
-include::../../../test/doc_types.hpp[tag=snippet_conv_spec_trait1_1,indent=0]
-include::../../../test/doc_types.hpp[tag=snippet_conv_spec_trait1_2,indent=0]
+include::../../../test/doc_types.hpp[tag=snippet_conv_spec_trait1,indent=0]
 ----
 
 It exposes both a sequence API and a tuple API. But converting from
