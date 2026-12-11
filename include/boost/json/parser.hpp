@@ -314,18 +314,20 @@ public:
     /** Parse a buffer containing a complete JSON text.
 
         This function parses a complete JSON text contained in the specified
-        character buffer. Additional characters past the end of the complete
-        JSON text are ignored. The function returns the actual number of
-        characters parsed, which may be less than the size of the input. This
-        allows parsing of a buffer containing multiple individual JSON texts or
-        containing different protocol data:
+        character buffer. With default parse options, this function consumes
+        the first JSON text and any whitespace immediately after it, then
+        stops. Use the returned number of bytes to find where the unconsumed data
+        starts. The buffer must still contain the entire first JSON text. To
+        parse a single text split across buffers, use @ref stream_parser.
 
         @par Example
         @code
-        parser p;                                       // construct a parser
-        size_t n = p.write_some( "[1,2,3] null" );      // parse a complete JSON text
-        assert( n == 8 );                               // only some characters consumed
-        value jv = p.release();                         // take ownership of the value
+        string_view input = "[1,2,3] null";
+        parser p;
+        std::size_t n = p.write_some( input );
+        assert( n == 8 );                      // includes the space after ']'
+        assert( input.substr( n ) == "null" ); // the next text was not consumed
+        value jv = p.release();
         @endcode
 
         Overloads **(1)**, **(2)**, **(4)**, and **(5)** report errors by
@@ -418,9 +420,10 @@ public:
     /** Parse a buffer containing a complete JSON text.
 
         This function parses a complete JSON text contained in the specified
-        character buffer. The entire buffer must be consumed; if there are
-        additional characters past the end of the complete JSON text, the parse
-        fails and an error is returned.
+        character buffer. With default parse options, trailing whitespace is
+        accepted and included in the number of bytes consumed. Other trailing
+        data is reported as @ref error::extra_data. Use @ref write_some instead
+        if you need to leave that data unconsumed without reporting an error.
 
         @par Example
         @code
