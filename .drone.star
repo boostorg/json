@@ -14,7 +14,7 @@ def main(ctx):
         'UBUNTU_TOOLCHAIN_DISABLE': 'true',
     }
     with_stdxxfs = {'B2_LINKFLAGS': '-lstdc++fs', }
-    cmake_env = {'CMAKE_VERSION': '3.8.2'}
+    cmake_env = {'CMAKE_VERSION': '3.16.5'}
 
     return generate(
         ['gcc >=4.9', 'clang >=3.8', 'msvc >=14.0', 'apple-clang >=13.4'],
