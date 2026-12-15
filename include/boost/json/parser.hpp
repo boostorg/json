@@ -311,14 +311,12 @@ public:
     void
     reset(storage_ptr sp = {}) noexcept;
 
-    /** Parse a buffer containing a complete JSON text.
+    /** Parse a complete JSON text at the beginning of a buffer.
 
-        This function parses a complete JSON text contained in the specified
-        character buffer. With default parse options, this function consumes
-        the first JSON text and any whitespace immediately after it, then
-        stops. Use the returned number of bytes to find where the unconsumed data
-        starts. The buffer must still contain the entire first JSON text. To
-        parse a single text split across buffers, use @ref stream_parser.
+        The buffer may contain other data after the JSON text. The function
+        consumes the text and any immediately following JSON whitespace. Use
+        the returned number of bytes to locate the remaining data. To parse a
+        JSON text split across buffers, use @ref stream_parser.
 
         @par Example
         @code
@@ -417,13 +415,11 @@ public:
     }
     /// @}
 
-    /** Parse a buffer containing a complete JSON text.
+    /** Parse a buffer consisting of exactly one JSON text.
 
-        This function parses a complete JSON text contained in the specified
-        character buffer. With default parse options, trailing whitespace is
-        accepted and included in the number of bytes consumed. Other trailing
-        data is reported as @ref error::extra_data. Use @ref write_some instead
-        if you need to leave that data unconsumed without reporting an error.
+        The entire buffer must be consumed, including any trailing JSON
+        whitespace. Other trailing data is reported as @ref error::extra_data.
+        Use @ref write_some instead if more data may follow the JSON text.
 
         @par Example
         @code
