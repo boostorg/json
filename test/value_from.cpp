@@ -21,6 +21,8 @@
 #include "test_suite.hpp"
 
 #include <array>
+#include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 #include <tuple>
@@ -273,6 +275,21 @@ tag_invoke(
 
 //----------------------------------------------------------
 
+struct long_double_context
+{ };
+
+void
+tag_invoke(
+    ::boost::json::value_from_tag,
+    ::boost::json::value& jv,
+    long double,
+    long_double_context const& )
+{
+    jv = "long double";
+}
+
+//----------------------------------------------------------
+
 template< class T, class Ctx >
 void
 tag_invoke(
@@ -382,6 +399,46 @@ public:
 
         char const* s = "5";
         testValueCtor<char const*, Context...>( s, ctx... );
+    }
+
+    template< class... Context >
+    static
+    void
+    testFloatingPoint( Context const& ... ctx )
+    {
+        for( long double ld: { 0.0L, 1.0L, -2.5L } )
+        {
+            value const jv = value_from( ld, ctx... );
+            BOOST_TEST( jv.is_double() );
+            BOOST_TEST( jv.as_double() == ld );
+        }
+
+        long double const third = 1.0L / 3.0L;
+        BOOST_TEST(
+            value_from( third, ctx... ).as_double()
+                == static_cast<double>(third) );
+
+        auto const double_max = (std::numeric_limits<double>::max)();
+        long double const wide_max = (std::numeric_limits<long double>::max)();
+        BOOST_TEST( value_from( static_cast<long double>(double_max), ctx... )
+            .as_double() == double_max );
+        if( wide_max > double_max )
+        {
+            auto const infinity = std::numeric_limits<double>::infinity();
+            BOOST_TEST( value_from( wide_max, ctx... ).as_double() == infinity );
+            BOOST_TEST( value_from( -wide_max, ctx... ).as_double() == -infinity );
+        }
+        auto const nan = std::numeric_limits<long double>::quiet_NaN();
+        BOOST_TEST( std::isnan(value_from( nan, ctx... ).as_double()) );
+        BOOST_TEST( std::signbit(value_from( -0.0L, ctx... ).as_double()) );
+
+        std::vector<long double> const lds{ 1.5L, -0.25L };
+        BOOST_TEST( value_from( lds, ctx... ) == (value{ 1.5, -0.25 }) );
+
+        BOOST_TEST( value_from( 1.5f, ctx... ).as_double() == 1.5 );
+        BOOST_TEST( value_from( 2.5, ctx... ).as_double() == 2.5 );
+        BOOST_TEST( value_from( -7, ctx... ).as_int64() == -7 );
+        BOOST_TEST( value_from( 7u, ctx... ).as_uint64() == 7u );
     }
 
     template< class... Context >
@@ -608,6 +665,10 @@ public:
         BOOST_TEST( jv == 42 );
 
         jv = value_from(
+            1.5L, value_from_test_ns::long_double_context() );
+        BOOST_TEST( jv == "long double" );
+
+        jv = value_from(
             value_from_test_ns::T12{},
             value_from_test_ns::custom_context() );
         BOOST_TEST( jv == "T12" );
@@ -657,6 +718,7 @@ public:
         void operator()( mp11::mp_list< Context... > )
         {
             testValueCtors( Context()... );
+            testFloatingPoint( Context()... );
             testGeneral( Context()... );
             testAssociative( Context()... );
             testPreferUserCustomizations( Context()... );
