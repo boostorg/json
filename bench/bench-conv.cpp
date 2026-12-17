@@ -7,8 +7,11 @@
 // Official repository: https://github.com/boostorg/json
 //
 
+#include "conv/implementations.hpp"
+#include "test_suite.hpp"
 
 #include <boost/json/detail/config.hpp>
+#include <boost/mp11/algorithm.hpp>
 
 #if defined(BOOST_JSON_USE_SSE2)
 #  define RAPIDJSON_SSE2
@@ -17,31 +20,29 @@
 #  define SSE2_ARCH_SUFFIX ""
 #endif
 
-#include <boost/json.hpp>
-#include <boost/json/basic_parser_impl.hpp>
-#include <boost/mp11/algorithm.hpp>
-
 #include <algorithm>
 #include <iostream>
-#include <memory>
 #include <numeric>
+#include <string>
 #include <vector>
 
-#include "apache_builds.hpp"
-#include "canada.hpp"
-#include "citm_catalog.hpp"
-#include "gsoc.hpp"
-#include "instruments.hpp"
-#include "mesh.hpp"
-#include "random.hpp"
-
-#include "test_suite.hpp"
+namespace boost {
+namespace json {
+namespace bench {
+std::string s_tests = "ps";
+std::string s_impls = "bsod";
+std::string s_branch = "";
+std::string s_alloc = "p";
+std::string s_num_mode = "i";
+std::size_t s_trials = 6;
+} // namespace bench
+} // namespace json
+} // namespace boost
 
 using namespace boost::json;
+using namespace boost::json::bench;
 
 namespace {
-
-namespace mpl = boost::mp11;
 
 ::test_suite::debug_stream dout(std::cerr);
 std::stringstream strout;
@@ -63,13 +64,6 @@ string_view arch = "x64" SSE2_ARCH_SUFFIX;
 #else
 #error Unknown architecture.
 #endif
-
-std::string s_tests = "ps";
-std::string s_impls = "bsod";
-std::size_t s_trials = 6;
-std::string s_branch = "";
-std::string s_alloc = "p";
-std::string s_num_mode = "i";
 
 bool
 parse_option(char const* s)
@@ -119,15 +113,6 @@ parse_option(char const* s)
     return true;
 }
 
-struct file_item
-{
-    string_view name;
-    std::string text;
-    int index;
-};
-
-using file_list = std::vector<file_item>;
-
 std::string
 load_file(char const* path)
 {
@@ -142,37 +127,6 @@ load_file(char const* path)
     fclose(f);
     return s;
 }
-
-#if defined(BOOST_DESCRIBE_CXX14)
-struct numbers_support
-{
-    using type = std::vector<double>;
-    static constexpr char const* const name = "numbers.json";
-};
-
-using supported_files = mpl::mp_list<
-    apache_builds_support,
-    canada_support,
-    citm_catalog_support,
-    gsoc_support,
-    instruments_support,
-    mesh_support,
-    mesh_pretty_support,
-    numbers_support,
-    random_support>;
-#else
-struct mock_type_support
-{
-    using type = int;
-    static constexpr char const* const name = "";
-};
-using supported_files = mpl::mp_list<mock_type_support>;
-#endif // defined(BOOST_DESCRIBE_CXX14)
-
-using supported_file_count = mpl::mp_size<supported_files>;
-
-template< class I >
-using supported_file_at = mpl::mp_at<supported_files, I>;
 
 struct file_matcher
 {
@@ -208,109 +162,6 @@ find_supported_file(string_view file_name)
         file_matcher{file_name, result} );
     return result;
 }
-
-using clock_type = std::chrono::steady_clock;
-
-class any_impl
-{
-    std::string name_;
-    parse_options popts_;
-
-    virtual
-    clock_type::duration
-    parse(file_item const& fi, std::size_t repeat) const = 0;
-
-    virtual
-    clock_type::duration
-    serialize(file_item const& fi, std::size_t repeat) const = 0;
-
-protected:
-    clock_type::duration
-    skip() const
-    {
-        return clock_type::duration::zero();
-    }
-
-    parse_options const&
-    get_parse_options() const noexcept
-    {
-        return popts_;
-    }
-
-public:
-    using operation = auto (any_impl::*)
-        (file_item const& fi, std::size_t repeat) const
-        -> clock_type::duration;
-
-    any_impl(
-        string_view base_name,
-        string_view flavor,
-        bool is_boost,
-        bool is_pool,
-        parse_options const& popts)
-        : popts_(popts)
-    {
-        std::string extra;
-        switch( popts_.numbers )
-        {
-        case number_precision::precise:
-            extra = "precise numbers";
-            break;
-        case number_precision::none:
-            extra = "no numbers";
-            break;
-        default:
-            break;
-        }
-
-        if( is_pool )
-        {
-            if( !extra.empty() )
-                extra = '+' + extra;
-            extra = "pool" + extra;
-        }
-
-        if( !flavor.empty() )
-        {
-            if( !extra.empty() )
-                extra = '+' + extra;
-            extra.insert( extra.begin(), flavor.begin(), flavor.end() );
-        }
-
-        if( !extra.empty() )
-            extra = " (" + extra + ')';
-
-        if( is_boost && !s_branch.empty() )
-            extra += ' ' + s_branch;
-
-        name_ = base_name;
-        name_ += extra;
-    }
-
-    virtual ~any_impl() = default;
-
-    clock_type::duration
-    bench(string_view verb, file_item const& fi, std::size_t repeat) const
-    {
-        if( fi.index < 0 )
-            return skip();
-
-        if(verb == "Parse")
-            return parse(fi, repeat);
-
-        BOOST_ASSERT(verb == "Serialize");
-        return serialize(fi, repeat);
-    }
-
-    string_view
-    name() const noexcept
-    {
-        return name_;
-    }
-};
-
-using impl_ptr = std::unique_ptr<any_impl const>;
-using impl_list = std::vector<impl_ptr>;
 
 struct sample
 {
@@ -465,346 +316,6 @@ do_test(file_list const & vf, impl_list const & vi, char test)
     }
     return true;
 }
-
-class base_boost_impl : public any_impl
-{
-protected:
-    bool is_pool_;
-
-    struct delete_data
-    {
-        std::size_t index;
-
-        struct deleter
-        {
-            void* data;
-
-            template< class I >
-            void operator()(I) const
-            {
-                using data_type = typename supported_file_at<I>::type;
-                delete reinterpret_cast<data_type*>(data);
-            }
-        };
-
-        void operator()(void* data)
-        {
-            mpl::mp_with_index<supported_file_count>( index, deleter{data} );
-        }
-    };
-
-    using data_holder = std::unique_ptr<void, delete_data>;
-
-    struct convert_from_value
-    {
-        value const& jv;
-
-        template< class I >
-        void operator()(I) const
-        {
-            using data_type = typename supported_file_at<I>::type;
-            auto data = value_to<data_type>(jv);
-            (void)data;
-        }
-    };
-
-    struct convert_to_value
-    {
-        data_holder& data;
-        value& jv;
-
-        template< class I >
-        BOOST_NOINLINE
-        void operator()(I) const
-        {
-            using data_type = typename supported_file_at<I>::type;
-            value_from( *reinterpret_cast<data_type*>( data.get() ), jv );
-        }
-    };
-
-    struct data_constructor
-    {
-        data_holder& data;
-        value const& jv;
-
-        template< class I >
-        void operator()(I) const
-        {
-            using data_type = typename supported_file_at<I>::type;
-            auto const ptr = new data_type{};
-            data.reset(ptr);
-            *ptr = value_to<data_type>(jv);
-        }
-    };
-
-    static
-    data_holder
-    construct_data(std::size_t file_index, value const& jv)
-    {
-        data_holder result;
-        mpl::mp_with_index<supported_file_count>(
-            file_index, data_constructor{result, jv} );
-        return result;
-    }
-
-public:
-    base_boost_impl(
-        string_view flavor, bool is_pool, parse_options const& popts)
-        : any_impl("boost", flavor, true, is_pool, popts)
-        , is_pool_(is_pool)
-    {}
-};
-
-class boost_impl : public base_boost_impl
-{
-public:
-    boost_impl(bool is_pool, parse_options const& popts)
-        : base_boost_impl("", is_pool, popts)
-    {}
-
-    clock_type::duration
-    parse(file_item const& fi, std::size_t repeat) const override
-    {
-        auto const start = clock_type::now();
-        parser p( {}, get_parse_options() );
-        while(repeat--)
-        {
-            monotonic_resource mr;
-            storage_ptr sp;
-            if( is_pool_ )
-                sp = &mr;
-            p.reset( std::move(sp) );
-
-            p.write( fi.text.data(), fi.text.size() );
-            mpl::mp_with_index<supported_file_count>(
-                fi.index, convert_from_value{p.release()});
-        }
-        return clock_type::now() - start;
-    }
-
-    clock_type::duration
-    serialize(file_item const& fi, std::size_t repeat) const override
-    {
-        monotonic_resource mr;
-        storage_ptr sp;
-        if(is_pool_)
-            sp = &mr;
-        value jv = boost::json::parse( fi.text, std::move(sp) );
-        data_holder data = construct_data(fi.index, jv);
-
-        auto const start = clock_type::now();
-        serializer sr;
-        string out;
-        out.reserve(512);
-        while(repeat--)
-        {
-            mpl::mp_with_index<supported_file_count>(
-                fi.index, convert_to_value{data, jv});
-            sr.reset(&jv);
-            out.clear();
-            for(;;)
-            {
-                out.grow(sr.read(
-                    out.end(),
-                    out.capacity() -
-                        out.size()).size());
-                if(sr.done())
-                    break;
-                out.reserve(
-                    out.capacity() + 1);
-            }
-        }
-        return clock_type::now() - start;
-    }
-};
-
-class boost_simple_impl : public base_boost_impl
-{
-public:
-    boost_simple_impl(bool is_pool, parse_options const& popts)
-        : base_boost_impl("convenient", is_pool, popts)
-    {}
-
-    clock_type::duration
-    parse(file_item const& fi, std::size_t repeat) const override
-    {
-        auto const start = clock_type::now();
-        while(repeat--)
-        {
-            monotonic_resource mr;
-            storage_ptr sp;
-            if( is_pool_ )
-                sp = &mr;
-
-            auto jv = boost::json::parse(
-                fi.text, std::move(sp), get_parse_options() );
-            mpl::mp_with_index<supported_file_count>(
-                fi.index, convert_from_value{jv});
-        }
-        return clock_type::now() - start;
-    }
-
-    clock_type::duration
-    serialize(file_item const& fi, std::size_t repeat) const override
-    {
-        monotonic_resource mr;
-        storage_ptr sp;
-        if(is_pool_)
-            sp = &mr;
-        auto jv = boost::json::parse( fi.text, std::move(sp) );
-        auto data = construct_data(fi.index, jv);
-
-        auto const start = clock_type::now();
-        std::string out;
-        while(repeat--)
-        {
-            mpl::mp_with_index<supported_file_count>(
-                fi.index, convert_to_value{data, jv});
-            out = boost::json::serialize(jv);
-        }
-        return clock_type::now() - start;
-    }
-};
-
-class boost_operator_impl : public base_boost_impl
-{
-public:
-    boost_operator_impl(bool is_pool, parse_options const& popts)
-        : base_boost_impl("operators", is_pool, popts)
-    {}
-
-    clock_type::duration
-    parse(file_item const& fi, std::size_t repeat) const override
-    {
-        std::istringstream is(fi.text);
-        is.exceptions(std::ios::failbit);
-
-        auto const start = clock_type::now();
-        while(repeat--)
-        {
-            monotonic_resource mr;
-            storage_ptr sp;
-            if( is_pool_ )
-                sp = &mr;
-
-            value jv( std::move(sp) );
-            is.seekg(0);
-            is >> get_parse_options() >> jv;
-            mpl::mp_with_index<supported_file_count>(
-                fi.index, convert_from_value{jv});
-        }
-        return clock_type::now() - start;
-    }
-
-    clock_type::duration
-    serialize(file_item const& fi, std::size_t repeat) const override
-    {
-        monotonic_resource mr;
-        storage_ptr sp;
-        if(is_pool_)
-            sp = &mr;
-
-        auto jv = boost::json::parse( fi.text, std::move(sp) );
-        auto data = construct_data(fi.index, jv);
-
-        auto const start = clock_type::now();
-        std::string out;
-        while(repeat--)
-        {
-            mpl::mp_with_index<supported_file_count>(
-                fi.index, convert_to_value{data, jv});
-            std::ostringstream os;
-            os.exceptions(std::ios::failbit);
-            os << jv;
-            out = os.str();
-        }
-        return clock_type::now() - start;
-    }
-};
-
-class boost_direct_impl : public base_boost_impl
-{
-    struct parser
-    {
-        file_item const& fi;
-        parse_options const& opts;
-        std::size_t& repeat;
-
-        template< class I >
-        clock_type::duration operator()(I) const
-        {
-            auto const start = clock_type::now();
-            while(repeat--)
-            {
-                using data_type = typename supported_file_at<I>::type;
-                data_type v;
-                boost::system::error_code ec;
-                parser_for<data_type> p(opts, &v);
-
-                auto const n = p.write_some(
-                    false, fi.text.data(), fi.text.size(), ec );
-                if( !ec.failed() && n < fi.text.size() )
-                    ec = error::extra_data;
-                if( ec.failed() )
-                    throw boost::system::system_error(ec);
-            }
-            return clock_type::now() - start;
-        }
-    };
-
-    struct serializer
-    {
-        file_item const& fi;
-        parse_options const& opts;
-        std::size_t& repeat;
-
-        template< class I >
-        clock_type::duration operator()(I) const
-        {
-            typename supported_file_at<I>::type v;
-            boost::json::parse_into(v, fi.text);
-
-            auto const start = clock_type::now();
-            boost::json::serializer sr;
-            string out;
-            out.reserve(512);
-            while(repeat--)
-            {
-                sr.reset(&v);
-                out.clear();
-                for(;;)
-                {
-                    auto const sv = sr.read(
-                        out.end(), out.capacity() - out.size() );
-                    out.grow( sv.size() );
-                    if( sr.done() )
-                        break;
-                    out.reserve( out.capacity() + 1 );
-                }
-            }
-            return clock_type::now() - start;
-        }
-    };
-
-public:
-    boost_direct_impl(parse_options const& popts)
-        : base_boost_impl("direct", false, popts)
-    {}
-
-    clock_type::duration
-    parse(file_item const& fi, std::size_t repeat) const override
-    {
-        return mpl::mp_with_index<supported_file_count>(
-            fi.index, parser{fi, get_parse_options(), repeat} );
-    }
-
-    clock_type::duration
-    serialize(file_item const& fi, std::size_t repeat) const override
-    {
-        return mpl::mp_with_index<supported_file_count>(
-            fi.index, serializer{fi, get_parse_options(), repeat} );
-    }
-};
 
 bool
 add_impl(impl_list & vi, char kind, char alloc, char num)

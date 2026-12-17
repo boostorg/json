@@ -42,8 +42,23 @@ exe bench :
 
 exe bench-conv
     : bench-conv.cpp
+      conv/boost.cpp
+      conv/direct.cpp
+      conv/operator.cpp
+      conv/simple.cpp
+
+      conv/apache_builds.cpp
+      conv/canada.cpp
+      conv/citm_catalog.cpp
+      conv/gsoc.cpp
+      conv/instruments.cpp
+      conv/mesh.cpp
+      conv/numbers.cpp
+      conv/random.cpp
+
       /boost/json//boost_json
-    : <include>../test
+    : <include>.
+      <include>../test
       <include>../example
     ;
 
