@@ -92,7 +92,7 @@ value_from_impl(
     floating_point_category, value& jv, long double from, Ctx const& )
 {
     using limits = std::numeric_limits<double>;
-    auto const max = (limits::max)();
+    constexpr auto max = (limits::max)();
     if( from > max )
         jv = limits::infinity();
     else if( from < -max )
