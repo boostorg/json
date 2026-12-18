@@ -1447,6 +1447,23 @@ do_str3:
                     // If it is a valid leading surrogate
                     else
                     {
+                        // flush
+                        BOOST_ASSERT(total <= max_size);
+                        if(BOOST_JSON_UNLIKELY(
+                            temp.size() > max_size - total))
+                        {
+                            BOOST_STATIC_CONSTEXPR source_location loc
+                                = BOOST_CURRENT_LOCATION;
+                            return fail(cs.begin(), ev_too_large, &loc);
+                        }
+                        total += temp.size();
+                        bool const r = is_key
+                            ? h_.on_key_part(temp.get(), total, ec_)
+                            : h_.on_string_part(temp.get(), total, ec_);
+                        if(BOOST_JSON_UNLIKELY(!r))
+                            return fail(cs.begin());
+                        temp.clear();
+                        cs.clip(temp.max_size());
                         u1_ = u2;
                         goto do_sur1;
                     }
