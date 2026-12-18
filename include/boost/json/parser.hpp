@@ -320,12 +320,10 @@ public:
 
         @par Example
         @code
-        string_view input = "[1,2,3] null";
-        parser p;
-        std::size_t n = p.write_some( input );
-        assert( n == 8 );                      // includes the space after ']'
-        assert( input.substr( n ) == "null" ); // the next text was not consumed
-        value jv = p.release();
+        parser p;                                       // construct a parser
+        size_t n = p.write_some( "[1,2,3] null" );      // parse a complete JSON text
+        assert( n == 8 );                               // only some characters consumed
+        value jv = p.release();                         // take ownership of the value
         @endcode
 
         Overloads **(1)**, **(2)**, **(4)**, and **(5)** report errors by
