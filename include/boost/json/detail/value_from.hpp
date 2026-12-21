@@ -16,6 +16,7 @@
 #include <boost/json/conversion.hpp>
 #include <boost/describe/enum_to_string.hpp>
 #include <boost/mp11/algorithm.hpp>
+#include <limits>
 
 #ifndef BOOST_NO_CXX17_HDR_OPTIONAL
 # include <optional>
@@ -83,6 +84,21 @@ value_from_impl(
     typename std::enable_if<is_native_conversion<Cat>::value>* = nullptr)
 {
     jv = std::forward<T>(from);
+}
+
+template< class Ctx >
+void
+value_from_impl(
+    floating_point_category, value& jv, long double from, Ctx const& )
+{
+    using limits = std::numeric_limits<double>;
+    constexpr auto max = (limits::max)();
+    if( from > max )
+        jv = limits::infinity();
+    else if( from < -max )
+        jv = -limits::infinity();
+    else
+        jv = static_cast<double>(from);
 }
 
 // null-like types

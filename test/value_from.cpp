@@ -21,6 +21,8 @@
 #include "test_suite.hpp"
 
 #include <array>
+#include <cfloat>
+#include <limits>
 #include <string>
 #include <vector>
 #include <tuple>
@@ -439,6 +441,16 @@ public:
             ::value_from_test_ns::T7 a;
             value b = value_from( a, ctx... );
             BOOST_TEST(b.is_null());
+        }
+        {
+            BOOST_TEST( value_from( 1.5L, ctx... ) == 1.5 );
+#if LDBL_MAX_EXP > DBL_MAX_EXP
+            // values outside of double range become infinities
+            using limits = std::numeric_limits<long double>;
+            auto const inf = std::numeric_limits<double>::infinity();
+            BOOST_TEST( value_from( (limits::max)(), ctx... ) == inf );
+            BOOST_TEST( value_from( -(limits::max)(), ctx... ) == -inf );
+#endif
         }
     }
 
