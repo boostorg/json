@@ -19,6 +19,31 @@ export USER=$(whoami)
 export CC=${CC:-gcc}
 export PATH=~/.local/bin:/usr/local/bin:$PATH
 
+function get_python_executable {
+    if command -v python &> /dev/null; then
+        echo "python"
+    elif command -v python3 &> /dev/null; then
+        echo "python3"
+    elif command -v python2 &> /dev/null; then
+        echo "python2"
+    else
+       echo "Please install Python!" >&2
+       false
+    fi
+}
+
+if [ -z "${B2_JOBS:-}" ]; then
+    if ! cpus=$(grep -c 'processor' /proc/cpuinfo); then
+        if pythonexecutable=$(get_python_executable); then
+            cpus=$($pythonexecutable -c 'import multiprocessing as mp; print(mp.cpu_count())' || echo "2")
+        else
+            cpus=2
+        fi
+    fi
+    cpus=$(( $cpus < 9 ? $cpus : 9 ))
+    export B2_JOBS=$((cpus + 1))
+fi
+
 common_install () {
   git clone https://github.com/boostorg/boost-ci.git boost-ci-cloned --depth 1
   cp -prf boost-ci-cloned/ci .
