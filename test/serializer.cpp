@@ -692,10 +692,14 @@ public:
     {
         // Serializing a deeply nested value suspends one writer
         // frame per level. The writer stack must grow geometrically;
-        // exact-size growth copies the whole stack on every push and
-        // makes this quadratic (seconds at this depth) instead of
-        // linear (milliseconds).
-        std::size_t const depth = 10000;
+        // exact-size growth would copy the whole stack on every push
+        // and make this quadratic in the depth instead of linear.
+        // The depth is kept modest because writing and destroying
+        // the value still recurse per level, which overflows small
+        // stacks (MSVC, UBSan debug builds) at much larger depths;
+        // 1000 levels already force many stack reallocations past
+        // the initial buffer.
+        std::size_t const depth = 1000;
         std::string text;
         text.append(depth, '[');
         text.push_back('1');
