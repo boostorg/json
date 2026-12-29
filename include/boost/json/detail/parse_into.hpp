@@ -1563,10 +1563,13 @@ public:
 
     bool signal_value(system::error_code& ec)
     {
+        if( !parent_->signal_value(ec) )
+            return false;
+        
         inner_.template emplace<0>();
         inner_active_ = -1;
         events_.clear();
-        return parent_->signal_value(ec);
+        return true;
     }
 
     bool signal_end(system::error_code& ec)

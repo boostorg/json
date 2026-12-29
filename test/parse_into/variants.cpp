@@ -54,6 +54,12 @@ public:
         testParseIntoErrors< Variant< std::array<int, 3> > >(
             error::exhausted_variants, {1, 2} );
 
+        // an element that does not fit in a fixed-size sequence must not
+        // make the variant handler retry the same alternative forever
+        testParseIntoErrors<
+            std::array< Variant<int, std::string>, 1 > >(
+                error::exhausted_variants, {1, 2} );
+
         using V = Variant<
             std::vector< int >,
             std::tuple< int, std::string, std::map<std::string, int> >,
