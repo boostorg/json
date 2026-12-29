@@ -69,7 +69,7 @@ tag_invoke( try_value_to_tag<T>, const value& jv, const use_allocator_t<Alloc>& 
         using ValueType = typename T::value_type;
         auto elem_res = try_value_to<ValueType>( val, full_ctx );
         if( elem_res.has_error() )
-            return {boost::system::in_place_error, elem_res.error()};
+            return {boost::system::in_place_error, elem_res.unsafe_error()};
         *ins++ = std::move(elem_res.unsafe_value());
     }
     return result;

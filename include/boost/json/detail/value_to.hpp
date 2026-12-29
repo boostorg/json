@@ -238,7 +238,7 @@ value_to_impl(
     {
         auto elem_res = try_value_to<mapped_type<T>>( kv.value(), ctx );
         if( elem_res.has_error() )
-            return {boost::system::in_place_error, elem_res.error()};
+            return {boost::system::in_place_error, elem_res.unsafe_error()};
         *ins++ = value_type<T>{
             key_type<T>(kv.key()),
             std::move(elem_res.unsafe_value())};
@@ -275,7 +275,7 @@ value_to_impl(
     {
         auto elem_res = try_value_to<value_type<T>>( val, ctx );
         if( elem_res.has_error() )
-            return {boost::system::in_place_error, elem_res.error()};
+            return {boost::system::in_place_error, elem_res.unsafe_error()};
         *ins++ = std::move(elem_res.unsafe_value());
     }
     return result;
@@ -290,7 +290,8 @@ try_make_tuple_elem(value const& jv, Ctx const& ctx, system::error_code& ec)
         return {boost::system::in_place_error, ec};
 
     auto result = try_value_to<T>( jv, ctx );
-    ec = result.error();
+    if( result.has_error() )
+        ec = result.unsafe_error();
     return result;
 }
 
@@ -400,7 +401,7 @@ struct to_described_member
         if( member_res )
             (*res).* D::pointer = std::move(member_res.unsafe_value());
         else
-            res = {boost::system::in_place_error, member_res.error()};
+            res = {boost::system::in_place_error, member_res.unsafe_error()};
     }
 };
 

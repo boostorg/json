@@ -518,7 +518,7 @@ value::try_at(string_view key) noexcept
 {
     auto r = try_as_object();
     if( !r )
-        return r.error();
+        return r.unsafe_error();
     return r.unsafe_value().try_at(key);
 }
 
@@ -527,7 +527,7 @@ value::try_at(string_view key) const noexcept
 {
     auto r = try_as_object();
     if( !r )
-        return r.error();
+        return r.unsafe_error();
     return r.unsafe_value().try_at(key);
 }
 
@@ -536,7 +536,7 @@ value::try_at(std::size_t pos) noexcept
 {
     auto r = try_as_array();
     if( !r )
-        return r.error();
+        return r.unsafe_error();
     return r.unsafe_value().try_at(pos);
 }
 
@@ -545,7 +545,7 @@ value::try_at(std::size_t pos) const noexcept
 {
     auto r = try_as_array();
     if( !r )
-        return r.error();
+        return r.unsafe_error();
     return r.unsafe_value().try_at(pos);
 }
 
