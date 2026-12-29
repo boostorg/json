@@ -2147,21 +2147,25 @@ parse_number(const char* p,
 
             // floating-point mantissa overflow
             if( n1 + n2 >= 19 )
-            {
                 goto do_num7;
-            }
 
             BOOST_IF_CONSTEXPR( !no_parsing )
                 num.mant = detail::parse_unsigned( num.mant, cs.begin(), n2 );
 
+            if(BOOST_JSON_UNLIKELY( num.mant > 9007199254740991 ))
+            {
+                while( num.mant >= 9007199254740991 )
+                {
+                    num.mant /= 10;
+                    --n2;
+                }
+            }
+
             BOOST_ASSERT(num.bias == 0);
-
             num.bias -= n2;
-
             cs += n2;
 
             char ch = *cs;
-
             if( (ch | 32) == 'e' )
             {
                 ++cs;
