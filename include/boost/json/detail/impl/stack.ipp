@@ -11,6 +11,7 @@
 #define BOOST_JSON_DETAIL_IMPL_STACK_IPP
 
 #include <boost/json/detail/stack.hpp>
+#include <limits>
 
 namespace boost {
 namespace json {
@@ -68,7 +69,22 @@ reserve_impl(std::size_t n)
     // caller checks this
     BOOST_ASSERT(n > cap_);
 
-    auto const base = static_cast<unsigned char*>( sp_->allocate(n) );
+    // Grow geometrically. Callers such as the serializer push one
+    // frame at a time without reserving first, so allocating exactly
+    // n bytes here would copy the whole stack on every push and make
+    // serializing a deeply nested value quadratic in its depth.
+    std::size_t new_cap = cap_ ? cap_ : 256;
+    while(new_cap < n)
+    {
+        if(new_cap > (std::numeric_limits<std::size_t>::max)() / 2)
+        {
+            new_cap = n;
+            break;
+        }
+        new_cap *= 2;
+    }
+
+    auto const base = static_cast<unsigned char*>( sp_->allocate(new_cap) );
     if(base_)
     {
         // copy trivials
@@ -91,7 +107,7 @@ reserve_impl(std::size_t n)
             sp_->deallocate(base_, cap_);
     }
     base_ = base;
-    cap_ = n;
+    cap_ = new_cap;
 }
 
 } // detail
