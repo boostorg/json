@@ -1,0 +1,45 @@
+////
+Distributed under the Boost Software License, Version 1.0. (See accompanying
+file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+
+Official repository: https://github.com/boostorg/json
+////
+
+[#configuration,pagelevels=1]
+= Configuration Macros
+
+Define these macros before including any Boost.JSON header, or pass them as
+compiler definitions. The `Boost::json` CMake target supplies the link settings
+for the library it builds.
+
+[cols="1,3",options="header"]
+|===
+| Macro | Effect
+
+| `BOOST_JSON_NO_LIB`
+| Disables auto-linking for Boost.JSON. Define it when you include
+  `boost/json/src.hpp` on a compiler that supports auto-linking, or when you
+  want to specify the library yourself. Use `BOOST_ALL_NO_LIB` to disable
+  auto-linking for all Boost libraries.
+
+| `BOOST_JSON_DYN_LINK`
+| Selects shared-library linkage for Boost.JSON. Define it in code that
+  uses a shared Boost.JSON library when your build system does not already
+  set it. `BOOST_ALL_DYN_LINK` requests shared-library linkage across Boost.
+
+| `BOOST_JSON_STATIC_LINK`
+| Selects static symbol declarations for Boost.JSON even if
+  `BOOST_ALL_DYN_LINK` is set. If your compiler auto-links and you need to
+  select the static library explicitly, also define `BOOST_JSON_NO_LIB` and
+  provide the library to the linker.
+
+| `BOOST_JSON_NO_SSE2`
+| Disables automatic detection of SSE2 optimizations. Set it when building
+  Boost.JSON, including when compiling `boost/json/src.hpp`.
+
+| `BOOST_JSON_STACK_BUFFER_SIZE`
+| Sets the size of temporary stack buffers used for parsing and serialization,
+  in bytes. The default is 4096 on x86 and x86-64 and 256 on other
+  architectures. Set it when building the library or compiling
+  `boost/json/src.hpp` to tune stack usage.
+|===
