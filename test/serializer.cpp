@@ -688,6 +688,26 @@ public:
     }
 
     void
+    testDeepNesting()
+    {
+        // Serializing a deeply nested value suspends one writer
+        // frame per level. The writer stack must grow geometrically;
+        // exact-size growth copies the whole stack on every push and
+        // makes this quadratic (seconds at this depth) instead of
+        // linear (milliseconds).
+        std::size_t const depth = 10000;
+        std::string text;
+        text.append(depth, '[');
+        text.push_back('1');
+        text.append(depth, ']');
+
+        parse_options opt;
+        opt.max_depth = depth + 1;
+        value const jv = parse(text, {}, opt);
+        BOOST_TEST(serialize(jv) == text);
+    }
+
+    void
     testStack()
     {
         char const* sample = "sample string";
@@ -914,6 +934,7 @@ public:
         testVectors();
         testOstream();
         testNumberRoundTrips();
+        testDeepNesting();
         testStack();
         testUDT();
     }
