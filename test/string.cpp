@@ -16,6 +16,7 @@
 
 #include <numeric>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <stdint.h>
 #include <unordered_set>
@@ -2917,9 +2918,221 @@ public:
     }
 
     void
+    testExceptionSafety()
+    {
+        // A throwing random-access iterator must not
+        // leak the buffer allocated by the range
+        // constructor or by append() (issue #1242).
+        struct counting_resource
+            : container::pmr::memory_resource
+        {
+            std::size_t live = 0;
+
+            void*
+            do_allocate(
+                std::size_t bytes,
+                std::size_t align) override
+            {
+                live += bytes;
+                return ::operator new(
+                    bytes,
+                    std::align_val_t{align});
+            }
+
+            void
+            do_deallocate(
+                void* p,
+                std::size_t bytes,
+                std::size_t align) override
+            {
+                live -= bytes;
+                ::operator delete(
+                    p,
+                    std::align_val_t{align});
+            }
+
+            bool
+            do_is_equal(
+                memory_resource const& o)
+                const noexcept override
+            {
+                return this == &o;
+            }
+        };
+
+        struct throwing_iter
+        {
+            using iterator_category =
+                std::random_access_iterator_tag;
+            using value_type = char;
+            using difference_type =
+                std::ptrdiff_t;
+            using pointer = char const*;
+            using reference = char const&;
+
+            char const* p;
+            int* countdown;
+
+            reference
+            operator*() const
+            {
+                if(*countdown == 0)
+                    throw std::runtime_error(
+                        "iter");
+                --*countdown;
+                return *p;
+            }
+
+            reference
+            operator[](
+                difference_type n) const
+            {
+                return *(*this + n);
+            }
+
+            throwing_iter&
+            operator++()
+            {
+                ++p;
+                return *this;
+            }
+
+            throwing_iter
+            operator++(int)
+            {
+                auto t = *this;
+                ++p;
+                return t;
+            }
+
+            throwing_iter&
+            operator--()
+            {
+                --p;
+                return *this;
+            }
+
+            throwing_iter
+            operator--(int)
+            {
+                auto t = *this;
+                --p;
+                return t;
+            }
+
+            throwing_iter&
+            operator+=(difference_type n)
+            {
+                p += n;
+                return *this;
+            }
+
+            throwing_iter&
+            operator-=(difference_type n)
+            {
+                p -= n;
+                return *this;
+            }
+
+            throwing_iter
+            operator+(
+                difference_type n) const
+            {
+                return {p + n, countdown};
+            }
+
+            throwing_iter
+            operator-(
+                difference_type n) const
+            {
+                return {p - n, countdown};
+            }
+
+            difference_type
+            operator-(
+                throwing_iter const& o) const
+            {
+                return p - o.p;
+            }
+
+            bool
+            operator==(
+                throwing_iter const& o) const
+            {
+                return p == o.p;
+            }
+
+            bool
+            operator!=(
+                throwing_iter const& o) const
+            {
+                return p != o.p;
+            }
+
+            bool
+            operator<(
+                throwing_iter const& o) const
+            {
+                return p < o.p;
+            }
+        };
+
+        std::string const src(64, 'x');
+
+        // range constructor
+        {
+            counting_resource mr;
+            int countdown = 10;
+            bool threw = false;
+            try
+            {
+                string s(
+                    throwing_iter{
+                        src.data(), &countdown},
+                    throwing_iter{
+                        src.data() + src.size(),
+                        &countdown},
+                    &mr);
+            }
+            catch(std::runtime_error const&)
+            {
+                threw = true;
+            }
+            BOOST_TEST(threw);
+            BOOST_TEST(mr.live == 0);
+        }
+
+        // append() forcing reallocation
+        {
+            counting_resource mr;
+            string s("abc", &mr);
+            auto const before = mr.live;
+            int countdown = 10;
+            bool threw = false;
+            try
+            {
+                s.append(
+                    throwing_iter{
+                        src.data(), &countdown},
+                    throwing_iter{
+                        src.data() + src.size(),
+                        &countdown});
+            }
+            catch(std::runtime_error const&)
+            {
+                threw = true;
+            }
+            BOOST_TEST(threw);
+            BOOST_TEST(mr.live == before);
+            BOOST_TEST(s == "abc");
+        }
+    }
+
+    void
     run()
     {
         testConstruction();
+        testExceptionSafety();
         testAssignment();
         testAssign();
         testConversion();
