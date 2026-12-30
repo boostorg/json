@@ -209,6 +209,21 @@ append(
         p = tmp.data();
     }
 
+    struct undo
+    {
+        detail::string_impl* s;
+        storage_ptr const& sp;
+
+        ~undo()
+        {
+            if(s)
+                s->destroy(sp);
+        }
+    };
+
+    undo u{
+        p != impl_.data() ? &tmp : nullptr,
+        sp_};
     char* out = p + size;
     // [first, last) may alias the current
     // storage, so copy the new characters
@@ -225,6 +240,7 @@ append(
         std::memcpy(p, impl_.data(), size);
         impl_.destroy(sp_);
         impl_ = tmp;
+        u.s = nullptr;
     }
     impl_.term(size + n);
 }

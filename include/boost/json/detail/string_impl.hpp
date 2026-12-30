@@ -152,6 +152,19 @@ public:
         std::random_access_iterator_tag)
         : string_impl(last - first, sp)
     {
+        struct undo
+        {
+            string_impl* s;
+            storage_ptr const& sp;
+
+            ~undo()
+            {
+                if(s)
+                    s->destroy(sp);
+            }
+        };
+
+        undo u{this, sp};
         char* out = data();
 #if defined(_MSC_VER) && _MSC_VER <= 1900
         while( first != last )
@@ -159,6 +172,7 @@ public:
 #else
         std::copy(first, last, out);
 #endif
+        u.s = nullptr;
     }
 
     template<class InputIt>
